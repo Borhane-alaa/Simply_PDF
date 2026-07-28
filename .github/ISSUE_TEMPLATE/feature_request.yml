@@ -1,0 +1,33 @@
+name: Feature request
+description: Suggest an improvement that fits Simply PDF's print-focused purpose
+title: "[Feature]: "
+labels:
+  - enhancement
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What print or PDF workflow is difficult today?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+  - type: dropdown
+    id: privacy
+    attributes:
+      label: Would this require sending document content to a server?
+      options:
+        - "No"
+        - "Unsure"
+        - "Yes"
+    validations:
+      required: true
