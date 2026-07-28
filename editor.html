@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simply PDF</title>
+    <link rel="stylesheet" href="editor.css">
+  </head>
+  <body>
+    <header class="toolbar" aria-label="Document tools">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">S</span>
+        <span>
+          <strong>Simply PDF</strong>
+          <small>Branded print profiles</small>
+        </span>
+      </div>
+
+      <div class="tool-group">
+        <label>
+          Text size
+          <span class="range-row">
+            <input id="fontSize" type="range" min="13" max="24" value="17">
+            <output id="fontSizeValue">17px</output>
+          </span>
+        </label>
+        <label>
+          Page
+          <select id="pageSize">
+            <option value="letter">Letter</option>
+            <option value="a4">A4</option>
+          </select>
+        </label>
+        <label>
+          Margins
+          <select id="margins">
+            <option value="normal">Normal</option>
+            <option value="narrow">Narrow</option>
+            <option value="wide">Wide</option>
+          </select>
+        </label>
+      </div>
+
+      <div class="actions">
+        <button id="profileButton" class="quiet" type="button" aria-expanded="false">Print profile</button>
+        <button id="images" class="quiet" type="button">Hide images</button>
+        <button id="removeMode" class="quiet" type="button" aria-pressed="false">Remove blocks</button>
+        <button id="undo" class="quiet" type="button" disabled>Undo</button>
+        <button id="print" class="primary" type="button">Print / Save PDF</button>
+      </div>
+    </header>
+
+    <section id="profilePanel" class="profile-panel" hidden aria-labelledby="profileHeading">
+      <div class="profile-heading">
+        <div>
+          <p class="panel-kicker">Reusable printer identity</p>
+          <h2 id="profileHeading">Print profile</h2>
+          <p>Saved locally and automatically applied to future documents.</p>
+        </div>
+        <button id="closeProfile" class="icon-button" type="button" aria-label="Close print profile">×</button>
+      </div>
+
+      <div class="profile-grid">
+        <label>
+          Saved profiles
+          <select id="profileSelect">
+            <option value="">New profile</option>
+          </select>
+        </label>
+        <label>
+          Profile name
+          <input id="profileName" type="text" maxlength="60" value="Company default">
+        </label>
+        <label>
+          Company name
+          <input id="companyName" type="text" maxlength="80" placeholder="Acme Corporation">
+        </label>
+        <label>
+          Classification tag
+          <input id="classification" type="text" maxlength="60" list="classificationOptions" placeholder="INTERNAL USE ONLY">
+          <datalist id="classificationOptions">
+            <option value="INTERNAL USE ONLY"></option>
+            <option value="CONFIDENTIAL"></option>
+            <option value="RESTRICTED"></option>
+            <option value="PUBLIC"></option>
+            <option value="DRAFT"></option>
+          </datalist>
+        </label>
+        <label>
+          Tag position
+          <select id="stampPosition">
+            <option value="top">Top of every page</option>
+            <option value="bottom">Bottom of every page</option>
+          </select>
+        </label>
+        <label>
+          Accent color
+          <span class="color-control">
+            <input id="profileColor" type="color" value="#176b55">
+            <span id="profileColorValue">#176B55</span>
+          </span>
+        </label>
+        <label>
+          Company logo
+          <input id="logoUpload" type="file" accept="image/png,image/jpeg,image/webp,image/gif">
+        </label>
+      </div>
+
+      <div class="logo-row">
+        <div id="logoPreviewBox" class="logo-preview-box">
+          <img id="logoPreview" alt="Company logo preview" hidden>
+          <span id="noLogo">No logo selected</span>
+        </div>
+        <button id="removeLogo" class="quiet" type="button" disabled>Remove logo</button>
+        <span class="profile-status" id="profileStatus" role="status"></span>
+      </div>
+
+      <div class="panel-actions">
+        <button id="deleteProfile" class="quiet danger" type="button" disabled>Delete profile</button>
+        <button id="resetProfile" class="quiet" type="button">Reset fields</button>
+        <button id="saveProfile" class="primary" type="button">Save print profile</button>
+      </div>
+    </section>
+
+    <div id="notice" class="notice" hidden></div>
+
+    <main class="workspace">
+      <article id="paper" class="paper letter normal">
+        <div id="pageStamp" class="page-stamp position-top" aria-label="Print profile header">
+          <div class="stamp-identity">
+            <img id="stampLogo" alt="" hidden>
+            <span id="stampCompany"></span>
+          </div>
+          <strong id="stampLabel"></strong>
+        </div>
+        <header class="document-header">
+          <p class="eyebrow">PRINT-FRIENDLY COPY</p>
+          <h1 id="title" contenteditable="true"></h1>
+          <p id="byline" class="byline" contenteditable="true"></p>
+          <p class="source">
+            <span>Source</span>
+            <a id="sourceUrl" target="_blank" rel="noreferrer"></a>
+          </p>
+        </header>
+        <div id="content" class="content" contenteditable="true"></div>
+        <footer class="document-footer">
+          Prepared with Simply PDF · <time id="capturedAt"></time>
+        </footer>
+      </article>
+    </main>
+
+    <script src="editor.js"></script>
+  </body>
+</html>

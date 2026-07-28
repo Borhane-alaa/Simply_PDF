@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="360" viewBox="0 0 1200 360" role="img" aria-labelledby="title desc">
+  <title id="title">Simply PDF</title>
+  <desc id="desc">Clean webpages, reusable company print profiles, and branded PDF output.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0d3f33"/>
+      <stop offset="1" stop-color="#176b55"/>
+    </linearGradient>
+    <filter id="shadow" x="-30%" y="-30%" width="160%" height="160%">
+      <feDropShadow dx="0" dy="14" stdDeviation="16" flood-color="#092d25" flood-opacity=".3"/>
+    </filter>
+  </defs>
+  <rect width="1200" height="360" rx="28" fill="url(#bg)"/>
+  <circle cx="1090" cy="56" r="160" fill="#fff" opacity=".045"/>
+  <circle cx="1040" cy="330" r="230" fill="#fff" opacity=".035"/>
+  <g transform="translate(105 61)" filter="url(#shadow)">
+    <path d="M20 0h145l65 65v194H20C9 259 0 250 0 239V20C0 9 9 0 20 0Z" fill="#fff"/>
+    <path d="M165 0v49c0 9 7 16 16 16h49Z" fill="#b8ddd1"/>
+    <path d="M58 95h115M58 130h115M58 165h84" stroke="#a8bbb5" stroke-width="12" stroke-linecap="round"/>
+    <path d="M62 221c20 15 72 19 94-1 18-16-7-30-35-31-35-2-60-17-44-35 17-19 63-16 85-2" fill="none" stroke="#176b55" stroke-width="13" stroke-linecap="round"/>
+  </g>
+  <g fill="#fff">
+    <text x="405" y="153" font-family="Inter,Segoe UI,Arial,sans-serif" font-size="76" font-weight="750" letter-spacing="-3">Simply PDF</text>
+    <text x="410" y="205" font-family="Inter,Segoe UI,Arial,sans-serif" font-size="23" opacity=".82">Clean pages. Consistent branding. Private by design.</text>
+    <g transform="translate(410 247)" font-family="Inter,Segoe UI,Arial,sans-serif" font-size="15" font-weight="650">
+      <rect width="155" height="36" rx="18" fill="#fff" opacity=".13"/>
+      <text x="22" y="24">LOCAL-FIRST</text>
+      <rect x="170" width="160" height="36" rx="18" fill="#fff" opacity=".13"/>
+      <text x="192" y="24">PRINT PROFILES</text>
+      <rect x="345" width="133" height="36" rx="18" fill="#fff" opacity=".13"/>
+      <text x="369" y="24">MANIFEST V3</text>
+    </g>
+  </g>
+</svg>
