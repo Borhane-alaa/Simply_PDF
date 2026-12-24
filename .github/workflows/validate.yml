@@ -1,4 +1,4 @@
-name: Validate MVP
+name: Validate
 
 on:
   push:
@@ -19,8 +19,13 @@ jobs:
         with:
           node-version: 20
 
-      - name: Validate extension
-        run: npm run validate
+      - name: Install test tools
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+
+      - name: Validate and test extension
+        run: npm test
 
       - name: Package extension
         run: npm run package

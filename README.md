@@ -16,6 +16,8 @@ Simply PDF is a local-first Chrome extension that turns the current webpage
 into a clean, editable document and applies reusable company branding before
 printing or saving it as a PDF.
 
+![The Simply PDF editor with a print profile applied](docs/assets/store/1-editor.png)
+
 ## Features
 
 - One-click article extraction from the active tab
@@ -74,15 +76,17 @@ For a guided MVP test, follow [docs/TESTING.md](docs/TESTING.md).
 
 ## Development
 
-The MVP has no runtime or build dependencies. Edit the source files directly,
-then run:
+The extension has no runtime or build dependencies. Playwright is used only for
+the browser tests. Edit the source files directly, then run:
 
 ```bash
-npm run validate
+npm ci
+npx playwright install chromium
+npm test
 npm run package
 ```
 
-The package command creates `release/simply-pdf-v0.1.0.zip`, ready to load,
+The package command creates `release/simply-pdf-v0.2.0.zip`, ready to load,
 share with testers, or use as the basis for a Chrome Web Store submission.
 
 ## Project documentation
@@ -109,8 +113,8 @@ extraction improvements.
 
 ## Privacy
 
-All processing happens inside Chrome. Captured page content is written to
-`chrome.storage.local`, read by the editor tab, and immediately removed. The
+All processing happens inside Chrome. Captured page content is held in
+memory (`chrome.storage.session`) and removed when the editor tab closes. The
 extension makes no network requests of its own.
 
 Print profiles remain in local extension storage until the user edits or

@@ -42,7 +42,7 @@
       </div>
 
       <div class="actions">
-        <button id="profileButton" class="quiet" type="button" aria-expanded="false">Print profile</button>
+        <button id="profileButton" class="quiet" type="button" aria-expanded="false" aria-controls="profilePanel">Print profile</button>
         <button id="images" class="quiet" type="button">Hide images</button>
         <button id="removeMode" class="quiet" type="button" aria-pressed="false">Remove blocks</button>
         <button id="undo" class="quiet" type="button" disabled>Undo</button>
@@ -122,7 +122,7 @@
       </div>
     </section>
 
-    <div id="notice" class="notice" hidden></div>
+    <div id="notice" class="notice" role="alert" hidden></div>
 
     <main class="workspace">
       <article id="paper" class="paper letter normal">
@@ -133,19 +133,25 @@
           </div>
           <strong id="stampLabel"></strong>
         </div>
+        <div class="print-flow">
+        <div class="print-head"><div class="stamp-gap"></div></div>
+        <div class="print-body">
         <header class="document-header">
           <p class="eyebrow">PRINT-FRIENDLY COPY</p>
-          <h1 id="title" contenteditable="true"></h1>
-          <p id="byline" class="byline" contenteditable="true"></p>
+          <h1 id="title" contenteditable="plaintext-only" role="textbox" aria-label="Document title"></h1>
+          <p id="byline" class="byline" contenteditable="plaintext-only" role="textbox" aria-label="Byline"></p>
           <p class="source">
             <span>Source</span>
             <a id="sourceUrl" target="_blank" rel="noreferrer"></a>
           </p>
         </header>
-        <div id="content" class="content" contenteditable="true"></div>
+        <div id="content" class="content" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Document body"></div>
         <footer class="document-footer">
           Prepared with Simply PDF · <time id="capturedAt"></time>
         </footer>
+        </div>
+        <div class="print-foot"><div class="stamp-gap"></div></div>
+        </div>
       </article>
     </main>
 

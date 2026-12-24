@@ -1,6 +1,6 @@
 # Privacy Policy
 
-Last updated: July 28, 2026
+Last updated: December 24, 2026
 
 Simply PDF is designed to process documents locally in the user's browser.
 
@@ -22,11 +22,12 @@ The extension also stores print-profile settings supplied by the user:
 ## How data is used
 
 Captured webpage content is used only to render the editable print view
-requested by the user. It is temporarily written to Chrome's local extension
-storage, read by the newly opened editor tab, and immediately removed.
+requested by the user. It is held in Chrome's in-memory session storage while
+the editor tab is open, and is not written to disk by the extension.
 
 Print profiles remain in Chrome's local extension storage so they can be reused
-on future documents. Users can edit or delete profiles from the print-profile
+on future documents, together with the last text size, page size, and margins
+chosen. Users can edit or delete profiles from the print-profile
 panel.
 
 ## Data transmission and sharing
@@ -49,8 +50,8 @@ Simply PDF does not request persistent access to all websites.
 
 ## Data retention and deletion
 
-Captured content is deleted from extension storage as soon as the editor reads
-it. Print profiles remain until the user deletes them or removes the extension.
+Captured content is deleted when its editor tab is closed, and always when
+Chrome exits. Print profiles remain until the user deletes them or removes the extension.
 Removing Simply PDF through Chrome also removes its local extension storage.
 
 ## Changes

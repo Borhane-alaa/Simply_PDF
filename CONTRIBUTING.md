@@ -15,7 +15,7 @@ Thank you for helping improve Simply PDF.
 1. Fork and clone the repository.
 2. Create a focused branch.
 3. Make the change.
-4. Run `npm run validate`.
+4. Run `npm ci`, `npx playwright install chromium`, and `npm test`.
 5. Manually test the extension using [docs/TESTING.md](docs/TESTING.md).
 6. Open a pull request using the repository template.
 

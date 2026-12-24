@@ -41,9 +41,11 @@ let imagesHidden = false;
 let removeMode = false;
 let logoDataUrl = "";
 let savedProfiles = [];
+let edited = false;
 
 const PROFILES_KEY = "simplyPdfPrintProfiles";
 const ACTIVE_PROFILE_KEY = "simplyPdfActivePrintProfile";
+const LAYOUT_KEY = "simplyPdfLayout";
 const LEGACY_PROFILE_KEY = "paperplanePrintProfile";
 const DEFAULT_PROFILE = {
   name: "Company default",
@@ -60,9 +62,47 @@ function showError(message) {
   printButton.disabled = true;
 }
 
-function saveSnapshot() {
-  history.push(content.innerHTML);
-  if (history.length > 30) history.shift();
+const BLOCK_SELECTOR = [
+  "p", "h1", "h2", "h3", "h4", "h5", "h6", "li", "dt", "dd", "pre", "blockquote",
+  "figure", "table", "details", "hr", "img", "div", "section", "header"
+].join(",");
+
+function blockAt(node) {
+  const element = node instanceof Element ? node : node?.parentElement;
+  if (!element || element === content || !content.contains(element)) return null;
+  // Tables and figures are removed whole; other text goes one block at a time.
+  const whole = element.closest("table, figure");
+  if (whole && content.contains(whole)) return whole;
+  const block = element.closest(BLOCK_SELECTOR);
+  return block && block !== content && content.contains(block) ? block : element;
+}
+
+function removableBlocks() {
+  return [...content.querySelectorAll(BLOCK_SELECTOR)].filter((element) =>
+    blockAt(element) === element && !element.querySelector(BLOCK_SELECTOR) ||
+    element.matches("table, figure"));
+}
+
+function markRemoveTarget(block) {
+  content.querySelectorAll("[data-remove-target]")
+    .forEach((element) => element.removeAttribute("data-remove-target"));
+  block?.setAttribute("data-remove-target", "");
+}
+
+function removeBlock(block) {
+  markRemoveTarget(null);
+  history.push({ block, parent: block.parentNode, next: block.nextSibling });
+  block.remove();
+  edited = true;
+  undoButton.disabled = false;
+}
+
+// Puts the block back where it was, leaving any text typed since then alone.
+function undoRemove() {
+  const last = history.pop();
+  if (!last) return;
+  const parent = content.contains(last.parent) ? last.parent : content;
+  parent.insertBefore(last.block, last.next?.parentNode === parent ? last.next : null);
   undoButton.disabled = history.length === 0;
 }
 
@@ -70,28 +110,50 @@ function setRemoveMode(enabled) {
   removeMode = enabled;
   paper.classList.toggle("remove-mode", enabled);
   content.contentEditable = enabled ? "false" : "true";
+  markRemoveTarget(null);
+  if (enabled) {
+    removableBlocks().forEach((block) => { block.tabIndex = 0; });
+  } else {
+    for (const root of [content, ...history.map((entry) => entry.block)]) {
+      root.removeAttribute("tabindex");
+      root.querySelectorAll("[tabindex]").forEach((block) => block.removeAttribute("tabindex"));
+    }
+  }
   removeButton.setAttribute("aria-pressed", String(enabled));
   removeButton.textContent = enabled ? "Done removing" : "Remove blocks";
 }
 
-function updatePrintPageRule(size) {
+function applyLayout() {
+  paper.classList.remove("letter", "a4", "normal", "narrow", "wide");
+  paper.classList.add(pageSize.value, margins.value);
+  content.style.fontSize = `${fontSize.value}px`;
+  fontSizeValue.value = `${fontSize.value}px`;
+
   let style = document.querySelector("#dynamicPrintStyle");
   if (!style) {
     style = document.createElement("style");
     style.id = "dynamicPrintStyle";
     document.head.append(style);
   }
-  const marginMap = {
-    narrow: { top: "0.66in", side: "0.4in", bottom: "0.58in", topOffset: "-0.53in", bottomOffset: "-0.45in" },
-    normal: { top: "0.8in", side: "0.72in", bottom: "0.68in", topOffset: "-0.62in", bottomOffset: "-0.5in" },
-    wide: { top: "1in", side: "1in", bottom: "0.86in", topOffset: "-0.78in", bottomOffset: "-0.65in" }
-  };
-  const selected = marginMap[margins.value] || marginMap.normal;
-  style.textContent = `@media print {
-    @page { size: ${size}; margin: ${selected.top} ${selected.side} ${selected.bottom}; }
-    .page-stamp.position-top { top: ${selected.topOffset}; }
-    .page-stamp.position-bottom { bottom: ${selected.bottomOffset}; }
-  }`;
+  const margin = { narrow: "0.4in", normal: "0.72in", wide: "1in" }[margins.value];
+  style.textContent = `@media print { @page { size: ${pageSize.value}; margin: ${margin}; } }`;
+}
+
+function saveLayout() {
+  applyLayout();
+  chrome.storage.local.set({
+    [LAYOUT_KEY]: { fontSize: fontSize.value, pageSize: pageSize.value, margins: margins.value }
+  }).catch(() => {});
+}
+
+async function loadLayout() {
+  const { [LAYOUT_KEY]: layout } = await chrome.storage.local.get(LAYOUT_KEY);
+  if (!layout) return;
+  fontSize.value = layout.fontSize;
+  for (const [select, value] of [[pageSize, layout.pageSize], [margins, layout.margins]]) {
+    if ([...select.options].some((option) => option.value === value)) select.value = value;
+  }
+  applyLayout();
 }
 
 function currentProfile() {
@@ -105,6 +167,26 @@ function currentProfile() {
   };
 }
 
+function renderStamp(profile) {
+  stampCompany.textContent = profile.company;
+  stampLabel.textContent = profile.classification;
+  pageStamp.style.setProperty("--profile-color", profile.color);
+  pageStamp.classList.toggle("position-top", profile.position === "top");
+  pageStamp.classList.toggle("position-bottom", profile.position === "bottom");
+  paper.classList.toggle("stamp-top", profile.position === "top");
+  paper.classList.toggle("stamp-bottom", profile.position === "bottom");
+  paper.classList.toggle("branded", Boolean(profile.company || profile.classification || profile.logoDataUrl));
+  profileColorValue.textContent = profile.color.toUpperCase();
+
+  for (const image of [stampLogo, logoPreview]) {
+    if (profile.logoDataUrl) image.src = profile.logoDataUrl;
+    else image.removeAttribute("src");
+    image.hidden = !profile.logoDataUrl;
+  }
+  noLogo.hidden = Boolean(profile.logoDataUrl);
+  removeLogo.disabled = !profile.logoDataUrl;
+}
+
 function applyProfile(profile) {
   const normalized = { ...DEFAULT_PROFILE, ...profile };
   profileName.value = normalized.name;
@@ -112,21 +194,8 @@ function applyProfile(profile) {
   classification.value = normalized.classification;
   stampPosition.value = normalized.position;
   profileColor.value = normalized.color;
-  profileColorValue.textContent = normalized.color.toUpperCase();
   logoDataUrl = normalized.logoDataUrl || "";
-
-  stampCompany.textContent = normalized.company;
-  stampLabel.textContent = normalized.classification;
-  pageStamp.style.setProperty("--profile-color", normalized.color);
-  pageStamp.classList.toggle("position-top", normalized.position === "top");
-  pageStamp.classList.toggle("position-bottom", normalized.position === "bottom");
-
-  for (const image of [stampLogo, logoPreview]) {
-    image.src = logoDataUrl;
-    image.hidden = !logoDataUrl;
-  }
-  noLogo.hidden = Boolean(logoDataUrl);
-  removeLogo.disabled = !logoDataUrl;
+  renderStamp(normalized);
 }
 
 function renderProfileOptions(activeName = "") {
@@ -139,13 +208,31 @@ function renderProfileOptions(activeName = "") {
 }
 
 function previewProfile() {
-  applyProfile(currentProfile());
+  // Only the stamp changes: rewriting the fields would interrupt typing.
+  renderStamp(currentProfile());
   profileStatus.textContent = "Previewing unsaved changes";
 }
 
 function setProfilePanel(open) {
   profilePanel.hidden = !open;
   profileButton.setAttribute("aria-expanded", String(open));
+}
+
+async function readProfiles() {
+  const { [PROFILES_KEY]: profiles } = await chrome.storage.local.get(PROFILES_KEY);
+  return Array.isArray(profiles) ? profiles : [];
+}
+
+// Runs a storage change and reports failures, such as a full storage quota.
+async function updateProfiles(change) {
+  try {
+    await change();
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    profileStatus.textContent = /quota/i.test(message)
+      ? "Not saved: storage is full. Use a smaller logo or delete a profile."
+      : `Not saved: ${message}`;
+  }
 }
 
 async function loadProfile() {
@@ -168,6 +255,11 @@ async function loadProfile() {
   applyProfile(active || DEFAULT_PROFILE);
 }
 
+// Chrome suggests the document title as the PDF file name.
+function updateDocumentTitle() {
+  document.title = title.textContent.trim() || "Untitled page";
+}
+
 async function loadCapture() {
   const params = new URLSearchParams(location.search);
   const error = params.get("error");
@@ -183,7 +275,7 @@ async function loadCapture() {
   }
 
   const key = `capture:${id}`;
-  const stored = await chrome.storage.local.get(key);
+  const stored = await chrome.storage.session.get(key);
   const capture = stored[key];
   if (!capture) {
     showError("This capture is no longer available. Return to the webpage and click the extension again.");
@@ -199,26 +291,26 @@ async function loadCapture() {
   capturedAt.textContent = new Intl.DateTimeFormat(undefined, { dateStyle: "medium" })
     .format(new Date(capture.capturedAt));
   content.innerHTML = capture.html;
-  document.title = `${capture.title || "Untitled"} — Simply PDF`;
-
-  await chrome.storage.local.remove(key);
+  for (const element of [title, byline, content]) {
+    element.dir = capture.dir === "rtl" ? "rtl" : "ltr";
+    if (capture.lang) element.lang = capture.lang;
+  }
+  updateDocumentTitle();
 }
 
-fontSize.addEventListener("input", () => {
-  content.style.fontSize = `${fontSize.value}px`;
-  fontSizeValue.value = `${fontSize.value}px`;
-});
+for (const control of [fontSize, pageSize, margins]) control.addEventListener("change", saveLayout);
+fontSize.addEventListener("input", applyLayout);
 
-pageSize.addEventListener("change", () => {
-  paper.classList.toggle("a4", pageSize.value === "a4");
-  paper.classList.toggle("letter", pageSize.value === "letter");
-  updatePrintPageRule(pageSize.value);
+for (const element of [title, byline, content]) {
+  element.addEventListener("input", () => { edited = true; });
+}
+title.addEventListener("input", updateDocumentTitle);
+window.addEventListener("beforeprint", () => {
+  setRemoveMode(false);
+  updateDocumentTitle();
 });
-
-margins.addEventListener("change", () => {
-  paper.classList.remove("normal", "narrow", "wide");
-  paper.classList.add(margins.value);
-  updatePrintPageRule(pageSize.value);
+window.addEventListener("beforeunload", (event) => {
+  if (edited) event.preventDefault();
 });
 
 imagesButton.addEventListener("click", () => {
@@ -231,22 +323,31 @@ removeButton.addEventListener("click", () => setRemoveMode(!removeMode));
 
 content.addEventListener("click", (event) => {
   if (!removeMode) return;
-  const block = event.target.closest("#content > *");
+  event.preventDefault();
+  const block = blockAt(event.target);
+  if (block) removeBlock(block);
+});
+content.addEventListener("mouseover", (event) => {
+  if (removeMode) markRemoveTarget(blockAt(event.target));
+});
+content.addEventListener("mouseleave", () => markRemoveTarget(null));
+content.addEventListener("focusin", (event) => {
+  if (removeMode) markRemoveTarget(blockAt(event.target));
+});
+content.addEventListener("keydown", (event) => {
+  if (!removeMode || !["Enter", "Delete", "Backspace"].includes(event.key)) return;
+  const block = blockAt(event.target);
   if (!block) return;
   event.preventDefault();
-  saveSnapshot();
-  block.remove();
+  const blocks = removableBlocks();
+  const next = blocks[blocks.indexOf(block) + 1] || blocks[blocks.indexOf(block) - 1];
+  removeBlock(block);
+  next?.focus();
 });
 
-undoButton.addEventListener("click", () => {
-  const previous = history.pop();
-  if (previous === undefined) return;
-  content.innerHTML = previous;
-  undoButton.disabled = history.length === 0;
-});
+undoButton.addEventListener("click", undoRemove);
 
 printButton.addEventListener("click", () => {
-  setRemoveMode(false);
   setProfilePanel(false);
   window.print();
 });
@@ -259,17 +360,20 @@ profileSelect.addEventListener("change", () => {
   logoUpload.value = "";
   applyProfile(selected || { ...DEFAULT_PROFILE, name: "New profile" });
   deleteProfile.disabled = !selected;
-  profileStatus.textContent = selected ? `Loaded “${selected.name}”` : "Enter settings for a new profile";
+  if (!selected) {
+    profileStatus.textContent = "Enter settings for a new profile";
+    return;
+  }
+  updateProfiles(async () => {
+    await chrome.storage.local.set({ [ACTIVE_PROFILE_KEY]: selected.name });
+    profileStatus.textContent = `Loaded “${selected.name}”`;
+  });
 });
 
 for (const control of [profileName, companyName, classification, stampPosition, profileColor]) {
   control.addEventListener("input", previewProfile);
   control.addEventListener("change", previewProfile);
 }
-
-profileColor.addEventListener("input", () => {
-  profileColorValue.textContent = profileColor.value.toUpperCase();
-});
 
 logoUpload.addEventListener("change", () => {
   const [file] = logoUpload.files;
@@ -305,52 +409,58 @@ resetProfile.addEventListener("click", () => {
   profileStatus.textContent = "Fields reset for a new profile.";
 });
 
-saveProfile.addEventListener("click", async () => {
+saveProfile.addEventListener("click", () => updateProfiles(async () => {
   const profile = currentProfile();
-  const existingIndex = savedProfiles.findIndex(
-    (saved) => saved.name.toLocaleLowerCase() === profile.name.toLocaleLowerCase()
-  );
-  if (existingIndex >= 0) {
-    savedProfiles[existingIndex] = profile;
-  } else {
-    savedProfiles.push(profile);
-  }
-  savedProfiles.sort((left, right) => left.name.localeCompare(right.name));
-  await chrome.storage.local.set({
-    [PROFILES_KEY]: savedProfiles,
-    [ACTIVE_PROFILE_KEY]: profile.name
-  });
+  const sameName = (saved) => saved.name.toLocaleLowerCase() === profile.name.toLocaleLowerCase();
+  // Read again, because another editor tab may have changed the profiles.
+  const profiles = [...(await readProfiles()).filter((saved) => !sameName(saved)), profile]
+    .sort((left, right) => left.name.localeCompare(right.name));
+  await chrome.storage.local.set({ [PROFILES_KEY]: profiles, [ACTIVE_PROFILE_KEY]: profile.name });
+  savedProfiles = profiles;
   renderProfileOptions(profile.name);
   applyProfile(profile);
   profileStatus.textContent = `Saved “${profile.name}”`;
-});
+}));
 
-deleteProfile.addEventListener("click", async () => {
+deleteProfile.addEventListener("click", () => {
   const name = profileSelect.value;
-  if (!name) return;
-  savedProfiles = savedProfiles.filter((profile) => profile.name !== name);
-  const next = savedProfiles[0] || { ...DEFAULT_PROFILE, name: "New profile" };
-  await chrome.storage.local.set({
-    [PROFILES_KEY]: savedProfiles,
-    [ACTIVE_PROFILE_KEY]: savedProfiles[0]?.name || ""
+  if (!name || !window.confirm(`Delete the print profile “${name}”?`)) return;
+  updateProfiles(async () => {
+    const profiles = (await readProfiles()).filter((profile) => profile.name !== name);
+    const next = profiles[0];
+    await chrome.storage.local.set({ [PROFILES_KEY]: profiles, [ACTIVE_PROFILE_KEY]: next?.name || "" });
+    savedProfiles = profiles;
+    renderProfileOptions(next?.name || "");
+    applyProfile(next || { ...DEFAULT_PROFILE, name: "New profile" });
+    profileStatus.textContent = `Deleted “${name}”`;
   });
-  renderProfileOptions(savedProfiles[0]?.name || "");
-  applyProfile(next);
-  profileStatus.textContent = `Deleted “${name}”`;
 });
 
 document.addEventListener("keydown", (event) => {
-  if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "p") {
-    event.preventDefault();
-    setRemoveMode(false);
-    window.print();
+  if (event.key === "Escape") {
+    if (!profilePanel.hidden) {
+      setProfilePanel(false);
+      profileButton.focus();
+    } else if (removeMode) {
+      setRemoveMode(false);
+    }
+    return;
   }
-  if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "z" && history.length) {
+
+  if (!(event.ctrlKey || event.metaKey) || event.shiftKey || event.altKey) return;
+  const key = event.key.toLowerCase();
+  if (key === "p") {
     event.preventDefault();
-    undoButton.click();
+    printButton.click();
+  }
+  // Text fields and the document body keep the browser's own undo.
+  const typing = event.target.isContentEditable || event.target.matches?.("input, select");
+  if (key === "z" && !typing && history.length) {
+    event.preventDefault();
+    undoRemove();
   }
 });
 
-updatePrintPageRule("letter");
-Promise.all([loadProfile(), loadCapture()])
+applyLayout();
+Promise.all([loadLayout(), loadProfile(), loadCapture()])
   .catch((error) => showError(error instanceof Error ? error.message : String(error)));
