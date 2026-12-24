@@ -1,16 +1,20 @@
 {
   "name": "simply-pdf",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Local-first Chrome extension for clean, branded PDF printing.",
   "private": true,
   "type": "module",
   "scripts": {
     "validate": "node scripts/validate.mjs",
-    "test": "npm run validate",
+    "test:browser": "node --test --test-timeout=60000 test/extension.test.mjs",
+    "test": "npm run validate && npm run test:browser",
     "package": "npm run validate && node scripts/package.mjs"
   },
   "license": "MIT",
   "engines": {
     "node": ">=20"
+  },
+  "devDependencies": {
+    "playwright": "1.63.0"
   }
 }

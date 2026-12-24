@@ -1,12 +1,12 @@
 # Chrome Web Store Preparation
 
-Simply PDF is an MVP and has not yet been submitted for store review.
+Simply PDF has not yet been submitted for store review.
 
 ## Required before submission
 
 - Run the complete [MVP test guide](TESTING.md) on current Chrome stable.
-- Replace placeholder store artwork with final screenshots and promotional
-  images.
+- Upload the 1280×800 screenshots in [assets/store](assets/store) and create the
+  small promotional image (440×280).
 - Publish the privacy policy at a stable public URL.
 - Complete the developer dashboard's data-use disclosures accurately.
 - Confirm contact and support information.
@@ -24,7 +24,7 @@ output from the webpage the user explicitly selects.
 | --- | --- |
 | `activeTab` | Read the selected page only after the toolbar is clicked |
 | `scripting` | Run the on-demand local extraction function |
-| `storage` | Pass one capture to the editor and persist print profiles |
+| `storage` | Pass one capture to the editor and save print profiles and layout choices |
 
 The extension does not request `<all_urls>` or persistent site access.
 

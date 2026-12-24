@@ -4,12 +4,12 @@ This guide is intended for the first hands-on Simply PDF test.
 
 ## Install
 
-1. Run `npm run validate`.
+1. Run `npm test`.
 2. Open `chrome://extensions`.
 3. Enable **Developer mode**.
 4. Select **Load unpacked**.
 5. Choose the repository directory.
-6. Confirm **Simply PDF 0.1.0** appears without errors.
+6. Confirm **Simply PDF 0.2.0** appears without errors.
 
 After changing source files, select the extension's **Reload** button on
 `chrome://extensions`.

@@ -15,15 +15,15 @@ background.js runs an on-demand extraction function in the active tab
     └─ normalizes image and link URLs
     │
     ▼
-Capture is stored under a one-time random key in chrome.storage.local
+Capture is stored under a random key in chrome.storage.session (memory only)
     │
     ▼
 editor.html opens in a new extension tab
     │
-    ├─ reads and immediately deletes the one-time capture
+    ├─ reads the capture, which is deleted when the tab closes
     ├─ loads reusable print profiles from local storage
     ├─ allows content editing, block removal, and layout changes
-    └─ renders a fixed profile stamp on each printed page
+    └─ renders the profile stamp in space reserved on each printed page
     │
     ▼
 Chrome's native print dialog sends output to a printer or Save to PDF
@@ -39,14 +39,15 @@ Chrome's native print dialog sends output to a printer or Save to PDF
 | `editor.css` | Responsive screen UI and paged print styling |
 | `editor.js` | Capture loading, editing controls, profiles, and printing |
 | `scripts/validate.mjs` | Dependency-free static release checks |
+| `test/extension.test.mjs` | Browser tests that drive the real extension |
 | `scripts/package.mjs` | Dependency-free Chrome extension ZIP creation |
 
 ## Trust boundaries
 
 Webpage markup is untrusted. The extractor removes executable and embedded
-content, strips inline event handlers and styles, rejects non-HTTP media URLs,
-and places the result in an extension page whose default content security policy
-does not allow page scripts to execute.
+content, keeps only an allowlist of attributes, and accepts only HTTP and inline
+image URLs. The result is placed in an extension page whose content security
+policy blocks page scripts, frames, connections, and form submissions.
 
 The classification label is a visual print control, not encryption, DRM, or an
 access-control mechanism.

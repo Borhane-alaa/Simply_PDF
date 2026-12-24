@@ -15,8 +15,7 @@ This roadmap communicates direction, not a delivery guarantee.
 - Improve extraction across news, documentation, recipes, and AI chats.
 - Add profile export/import.
 - Add per-profile typography and optional watermark controls.
-- Improve RTL and complex-table print behavior.
-- Add automated browser integration tests.
+- Improve complex-table print behavior.
 
 ## Productization — 0.3
 

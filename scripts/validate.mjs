@@ -33,6 +33,15 @@ if (manifest.manifest_version !== 3) throw new Error("manifest.json must use Man
 if (manifest.name !== "Simply PDF") throw new Error("Unexpected extension name");
 if (!/^\d+\.\d+\.\d+$/.test(manifest.version)) throw new Error("Version must use x.y.z format");
 
+const packageJson = JSON.parse(readFileSync(resolve(root, "package.json"), "utf8"));
+if (packageJson.version !== manifest.version) {
+  throw new Error("package.json and manifest.json versions must match");
+}
+const csp = manifest.content_security_policy?.extension_pages || "";
+if (!csp.includes("default-src 'none'") || !csp.includes("script-src 'self';")) {
+  throw new Error("The extension page content security policy must stay restrictive");
+}
+
 const permissions = [...manifest.permissions].sort();
 const expectedPermissions = ["activeTab", "scripting", "storage"].sort();
 if (JSON.stringify(permissions) !== JSON.stringify(expectedPermissions)) {

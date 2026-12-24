@@ -12,7 +12,7 @@
 
 ## Validation
 
-- [ ] `npm run validate`
+- [ ] `npm test`
 - [ ] Manual test completed using `docs/TESTING.md`
 - [ ] Visible changes include screenshots
 - [ ] Documentation is updated
